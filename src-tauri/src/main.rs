@@ -579,7 +579,7 @@ fn spawn_startup_update_check(app: &tauri::AppHandle) {
                         } else {
                             crate::i18n::tr_fmt(
                                 "发现新版本 v{}，点击查看详情",
-                                &[info.latest_version.clone()],
+                                std::slice::from_ref(&info.latest_version),
                             )
                         };
                         let toast = crate::windows::build_toast(

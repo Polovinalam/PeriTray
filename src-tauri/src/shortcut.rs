@@ -332,7 +332,7 @@ fn cycle_device_shortcut(app: &tauri::AppHandle, key: &str) {
                 let icon = crate::windows::resolve_toast_icon();
                 crate::toast::show_toast(
                     crate::i18n::tr("音频设备切换提示"),
-                    &crate::i18n::tr_fmt("音频设备已切换到「{}」", &[display.clone()]),
+                    &crate::i18n::tr_fmt("音频设备已切换到「{}」", std::slice::from_ref(&display)),
                     icon.as_deref(),
                 );
             }

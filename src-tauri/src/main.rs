@@ -575,12 +575,15 @@ fn spawn_startup_update_check(app: &tauri::AppHandle) {
                         let ico_path = crate::windows::resolve_toast_icon();
                         let app = app_handle.clone();
                         let toast_text = if status == "storeUpdate" {
-                            "Microsoft Store 有新版本可用".to_string()
+                            crate::i18n::tr("Microsoft Store 有新版本可用").to_string()
                         } else {
-                            format!("发现新版本 v{}，点击查看详情", info.latest_version)
+                            crate::i18n::tr_fmt(
+                                "发现新版本 v{}，点击查看详情",
+                                &[info.latest_version.clone()],
+                            )
                         };
                         let toast = crate::windows::build_toast(
-                            "发现新版本",
+                            crate::i18n::tr("发现新版本"),
                             &toast_text,
                             ico_path.as_deref(),
                         )

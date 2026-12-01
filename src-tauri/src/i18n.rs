@@ -61,6 +61,24 @@ pub fn tr(zh: &'static str) -> &'static str {
     }
 }
 
+/// 带占位符的模板插值：`tr_fmt("电量：{s}", &[s])`。
+///
+/// 为什么需要它：`format!` 的第一个参数必须是**字面量**，而译文是运行时查表结果。
+/// 这里按出现顺序替换 `{}` / `{s}` 两类占位符——本仓模板只有这两种形态
+/// （`{}`：`format!` 风格；`{s}`：行内捕获变量风格）。
+/// 占位符比参数多时保留原样（宁可露出 `{s}`，也不 panic）。
+pub fn tr_fmt(template: &'static str, args: &[String]) -> String {
+    let mut out = tr(template).to_string();
+    for arg in args {
+        let Some(pos) = out.find("{}").or_else(|| out.find("{s}")) else {
+            break;
+        };
+        let len = if out[pos..].starts_with("{}") { 2 } else { 3 };
+        out.replace_range(pos..pos + len, arg);
+    }
+    out
+}
+
 /// 系统区域语言是否俄语：读 `HKCU\Control Panel\International` 的 `LocaleName`
 /// （`ru-RU` 这类 BCP-47 串）。读失败按非俄语处理 ⇒ 回落中文。
 #[cfg(target_os = "windows")]

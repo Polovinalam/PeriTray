@@ -1231,7 +1231,7 @@ fn draw_music_render(hwnd: *mut core::ffi::c_void, publish: bool) -> Painted {
     }
 
     let title_wide: Vec<u16> = if cur.title.is_empty() {
-        "未在播放".encode_utf16().collect()
+        crate::i18n::tr("未在播放").encode_utf16().collect()
     } else {
         cur.title.encode_utf16().collect()
     };
@@ -1427,14 +1427,17 @@ fn draw_music_render(hwnd: *mut core::ffi::c_void, publish: bool) -> Painted {
     // ⚠ 音量读不到时**照样占一行**（显示占位符）：让行数随匹配成败
     //   变化 ⇒ tooltip 高度跳动，比缺一个数字更难读。
     let vol_line = match snap.session_volume {
-        Some(v) => format!(
+        Some(v) => crate::i18n::tr_fmt(
             "音量 {}",
-            format_volume_value(v, crate::config::with_config(|c| c.volume_fine_adjust))
+            &[format_volume_value(
+                v,
+                crate::config::with_config(|c| c.volume_fine_adjust),
+            )],
         ),
-        None => "音量 —".to_string(),
+        None => crate::i18n::tr("音量 —").to_string(),
     };
     let tip_text = if cur.title.is_empty() {
-        format!("未在播放\n\n{vol_line}")
+        format!("{}\n\n{vol_line}", crate::i18n::tr("未在播放"))
     } else {
         format!("{}\n{}\n{vol_line}", cur.title, cur.artist)
     };
@@ -1679,7 +1682,7 @@ fn draw_music_render(hwnd: *mut core::ffi::c_void, publish: bool) -> Painted {
             }];
         if let Some(sb) = switch_btn {
             entries.push(crate::taskbar_tooltip::TipEntry {
-                text: "切换".to_string(),
+                text: crate::i18n::tr("切换").to_string(),
                 rect: sb,
             });
         }
@@ -3760,7 +3763,7 @@ fn format_volume(it: &WidgetItem, fine_adjust: bool) -> String {
     // ✓ 静音**优先于**百分比：端点静音时其音量值仍是旧值（不是 0）
     //    ⇒ 直接显示「静音」，否则会显示成「40%」这种与听觉不符的数字。
     if it.is_muted == Some(true) {
-        return "静音".to_string();
+        return crate::i18n::tr("静音").to_string();
     }
     // **是否带小数由「音量精细调节」开关决定**：
     //   · 开 ⇒ `12.5%`：此时滚轮是 0.1% 步进，显示整数会让「滚轮动了但数字没变」
@@ -3865,16 +3868,17 @@ fn row_widget_text(c: RowContent) -> String {
 fn row_tooltip_text(c: RowContent) -> Option<String> {
     match c {
         RowContent::Empty => None,
-        RowContent::Battery(s) => Some(format!("电量：{s}")),
-        RowContent::Volume(s) => Some(format!("音量：{s}")),
-        RowContent::Conn(k) => Some(format!(
+        RowContent::Battery(s) => Some(crate::i18n::tr_fmt("电量：{s}", &[s])),
+        RowContent::Volume(s) => Some(crate::i18n::tr_fmt("音量：{s}", &[s])),
+        RowContent::Conn(k) => Some(crate::i18n::tr_fmt(
             "连接：{}",
-            match k {
-                crate::device_identity::ConnKind::Bluetooth => "蓝牙",
+            &[match k {
+                crate::device_identity::ConnKind::Bluetooth => crate::i18n::tr("蓝牙"),
                 crate::device_identity::ConnKind::Wireless24g => "2.4G",
-                crate::device_identity::ConnKind::Wired => "有线",
-                crate::device_identity::ConnKind::Unknown => "未知",
+                crate::device_identity::ConnKind::Wired => crate::i18n::tr("有线"),
+                crate::device_identity::ConnKind::Unknown => crate::i18n::tr("未知"),
             }
+            .to_string()],
         )),
     }
 }

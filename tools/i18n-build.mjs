@@ -13,12 +13,13 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const partsDir = path.join(ROOT, "i18n", "parts");
 const files = fs.readdirSync(partsDir).filter((f) => f.endsWith(".json")).sort();
 
-/* 合并顺序 = 覆盖顺序：Rust 分片先铺底（含大量 UI 词），manual 与前端分片后写覆盖。
- * 依据：同一中文原文在前端/后端只应有一个译文；前端分片是逐屏校对过的，优先。 */
+/* 合并顺序 = 覆盖顺序：Rust 分片先铺底，前端分片覆盖（逐屏校对过），
+ * manual.json **最后**——它是人工精修的覆盖层，优先级必须最高，
+ * 否则「Mica 被机翻成 Слюда」这类修正会被前面的分片重新盖回去。 */
 const ordered = [
   ...files.filter((f) => f.startsWith("rust-")),
-  ...files.filter((f) => f === "manual.json"),
   ...files.filter((f) => f.startsWith("frontend-")),
+  ...files.filter((f) => f === "manual.json"),
 ];
 
 const merged = new Map();

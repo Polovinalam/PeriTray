@@ -1,6 +1,7 @@
 /* i18n.js — 运行时本地化层（gettext 风格：以中文原文为键，按当前语言替换）
- * 加载序 1/N · 提供：window.t(原文, 参数?) / window.I18N（getLocale/setLocale/apply）
+ * 加载序 0/N · 提供：window.t(原文, 参数?) / window.I18N（getLocale/setLocale/apply）
  * 依赖：dist/i18n/*.js（数据，必须先加载）、DOM、可选 window.__TAURI__.core（取后端语言）
+ * 位置：两页 `common.js` **之前**执行（此后 common.js 仍是 1/N 口径，本文件不占编号）。
  *
  * 判据一：文本替换必须保持「原文可逆」——每个节点的中文原文只记一次，
  *   切回 zh 时按原文还原；否则语言来回切换会叠加替换。

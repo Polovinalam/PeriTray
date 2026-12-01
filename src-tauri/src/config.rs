@@ -1600,6 +1600,7 @@ macro_rules! for_each_config_field {
             shortcut_volume_mute,
             hardware_acceleration,
             default_popup_tab,
+            language,
             popup_size,
             device_shortcuts,
             enable_device_shortcut_cycle,

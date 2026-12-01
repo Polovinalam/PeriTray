@@ -1,4 +1,4 @@
-use tauri::Emitter;
+﻿use tauri::Emitter;
 use tauri::Manager;
 
 use crate::state::{POPUP_POS, TRAY_POS};
@@ -261,7 +261,7 @@ fn create(
                 .additional_browser_args(&crate::windows::browser_args())
                 // 标题带根治依赖 tao 本地 patch（判据见 windows.rs settings
                 // builder 注释）；popup 无任务栏项，title 无 UI 消费点
-                .title("外设信息")
+                .title(crate::i18n::tr("外设信息"))
                 .inner_size(popup_w, popup_h)
                 .decorations(false)
                 .shadow(false)
@@ -278,7 +278,7 @@ fn create(
     #[cfg(not(target_os = "windows"))]
     let builder =
         tauri::WebviewWindowBuilder::new(app, "popup", tauri::WebviewUrl::App(url.into()))
-            .title("外设信息")
+            .title(crate::i18n::tr("外设信息"))
             .inner_size(popup_w, popup_h)
             .decorations(false)
             .resizable(false)

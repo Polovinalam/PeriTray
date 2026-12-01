@@ -47,6 +47,14 @@ if (!settings.includes('id="combo-language"')) {
   }
 }
 
+// data-i18n 显式通道必须真的被用上（否则是死代码：层里支持了但没人标注）
+if (!/data-i18n="/.test(settings)) {
+  errors.push("settings.html: 没有任何 data-i18n 显式标注");
+}
+if (!/data-i18n="界面语言"/.test(settings)) {
+  errors.push('settings.html: 语言卡片未用 data-i18n="界面语言" 标注');
+}
+
 // 设置页脚本必须调用 set_locale，否则下拉改了也不生效
 const general = read(path.join(DIST, "scripts", "settings-general.js"));
 if (!general.includes('initComboBox("combo-language"')) {

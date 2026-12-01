@@ -112,6 +112,8 @@
     // 脚本/样式内容也是文本节点：源码不该被字典命中（单行脚本例外风险）
     const parent = node.parentElement;
     if (parent && (parent.tagName === "SCRIPT" || parent.tagName === "STYLE")) return;
+    // data-i18n 元素由 applyDataI18n 管理：覆盖层不得再动它，否则两家各写一次会互相覆盖
+    if (parent && parent.hasAttribute && parent.hasAttribute("data-i18n")) return;
     let zh = zhText.get(node);
     // 判定「当前值是不是我们自己写的」必须比对**上次写入值**，不能比对当前语言的译文：
     // 切语言时当前值仍是上一门语言，拿新译文去比会把它误认成新的原文（原文就此丢失）。
@@ -135,6 +137,7 @@
     let applied = lastAttr.get(el);
     for (const name of ATTRS) {
       if (!el.hasAttribute(name)) continue;
+      if (el.hasAttribute("data-i18n-" + name)) continue;
       if (!map) {
         map = new Map();
         zhAttr.set(el, map);
@@ -159,6 +162,55 @@
     }
   }
 
+  /* data-i18n 显式标注：元素文本 = 字典键（键就是中文原文）。
+   * 与「覆盖层」的分工：覆盖层靠「文本 == 键」自动命中，适合既有页面；
+   * 显式标注适合「文本会被 JS 重写」「同一段文字在不同位置需要不同译法」的节点。
+   * 两者重叠时以 data-i18n 为准：覆盖层跳过这些元素（见 applyText 的父节点判断）。 */
+  const DATA_ATTRS = {
+    title: "data-i18n-title",
+    placeholder: "data-i18n-placeholder",
+    "aria-label": "data-i18n-aria-label",
+    alt: "data-i18n-alt",
+  };
+
+  function applyDataI18n(root) {
+    const scope = root || document.body;
+    if (!scope) return;
+    const visit = (el) => {
+      if (el.hasAttribute && el.hasAttribute("data-i18n")) {
+        const key = el.getAttribute("data-i18n");
+        if (key) {
+          const next = translate(key);
+          if (el.textContent !== next) {
+            silent++;
+            el.textContent = next;
+            silent--;
+          }
+        }
+      }
+      if (!el.hasAttribute) return;
+      for (const name of Object.keys(DATA_ATTRS)) {
+        const holder = DATA_ATTRS[name];
+        if (!el.hasAttribute(holder)) continue;
+        const key = el.getAttribute(holder);
+        if (!key) continue;
+        const next = translate(key);
+        if (el.getAttribute(name) !== next) {
+          silent++;
+          el.setAttribute(name, next);
+          silent--;
+        }
+      }
+    };
+    if (scope.nodeType === Node.ELEMENT_NODE) visit(scope);
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT);
+    let node = walker.nextNode();
+    while (node) {
+      visit(node);
+      node = walker.nextNode();
+    }
+  }
+
   function apply(root) {
     const scope = root || document.body;
     if (!scope) return;
@@ -167,6 +219,7 @@
       return;
     }
     if (scope.nodeType === Node.ELEMENT_NODE) applyAttrs(scope);
+    if (scope.nodeType === Node.ELEMENT_NODE || scope === document.body) applyDataI18n(scope);
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     let node = walker.nextNode();
     while (node) {

@@ -1,4 +1,4 @@
-//! 窗口基础设施：设置窗/弹窗的创建与定位（DPI/工作区）、系统暗色、任务栏层级、
+﻿//! 窗口基础设施：设置窗/弹窗的创建与定位（DPI/工作区）、系统暗色、任务栏层级、
 //! 圆角、Toast 图标与 AUMID 注册。
 //! WebView2 底层（背景色/生命周期）见 webview 模块；DWM 材质见 window_material 模块。
 
@@ -136,7 +136,7 @@ fn open_settings_inner(app: &tauri::AppHandle, tab: Option<&str>) {
     tauri::async_runtime::spawn(async move {
         let mut builder =
             tauri::WebviewWindowBuilder::new(&app, "settings", tauri::WebviewUrl::App(url.into()))
-                .title("设置 - 外设监控")
+                .title(crate::i18n::tr("设置 - 外设监控"))
                 .inner_size(960.0, 720.0)
                 // Win11：原生标题栏 + 原生缩放边框 + 原生阴影（系统动画/贴靠/
                 // 窗口菜单白拿）；Win10：无框自绘。✗ 无框分支的判据：

@@ -8,7 +8,7 @@
     "check": "node tools/check.mjs",
     "check:clippy": "node tools/check-clippy.mjs",
     "i18n:build": "node tools/i18n-build.mjs",
-    "i18n:check": "node tools/check-i18n.mjs && node tools/check-i18n-keys.mjs && node tools/i18n-dom-selftest.mjs"
+    "i18n:check": "node tools/check-i18n.mjs && node tools/check-i18n-keys.mjs && node tools/i18n-dom-selftest.mjs && node tools/check-i18n-wiring.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",

@@ -10,6 +10,7 @@ use tauri::{
 
 use crate::audio;
 use crate::config;
+use crate::i18n::tr;
 use crate::popup;
 use crate::state::{get_devices_cache, AUTO_MENU_ITEM, AUTO_START, TRAY_POS};
 use crate::windows;
@@ -113,7 +114,7 @@ fn build_tooltip_text() -> String {
     });
 
     if lines.is_empty() {
-        "外设监控".to_string()
+        tr("外设监控").to_string()
     } else {
         lines.join("\n")
     }
@@ -439,6 +440,14 @@ pub fn refresh_tray_tooltip(_app_handle: &tauri::AppHandle) {
     update_tooltip();
 }
 
+/// 语言切换后重建托盘菜单与 tooltip。
+/// 菜单文本在构建期固化，只改全局语言不会更新已挂载的菜单 ⇒ 整份重建，
+/// 复用设备热插拔的同一条路径（含锁纪律：COM 枚举与菜单树构造都在锁外）。
+pub fn relocalize() {
+    rebuild_audio_devices_menu_once();
+    update_tooltip();
+}
+
 pub fn init_auto_start() {
     AUTO_START.store(config::with_config(|c| c.auto_start), Ordering::Relaxed);
 }
@@ -449,16 +458,16 @@ fn build_full_menu(
     audio_devices_menu: &Submenu<tauri::Wry>,
 ) -> Result<Menu<tauri::Wry>, Box<dyn std::error::Error>> {
     let auto_text = if AUTO_START.load(Ordering::Relaxed) {
-        "开机自启 ✓"
+        tr("开机自启 ✓")
     } else {
-        "开机自启"
+        tr("开机自启")
     };
-    let show_i = MenuItem::with_id(app, "show", "设备信息", true, None::<&str>)?;
-    let volume_i = MenuItem::with_id(app, "volume", "音量控制", true, None::<&str>)?;
-    let settings_i = MenuItem::with_id(app, "settings", "设置", true, None::<&str>)?;
-    let about_i = MenuItem::with_id(app, "about", "关于", true, None::<&str>)?;
+    let show_i = MenuItem::with_id(app, "show", tr("设备信息"), true, None::<&str>)?;
+    let volume_i = MenuItem::with_id(app, "volume", tr("音量控制"), true, None::<&str>)?;
+    let settings_i = MenuItem::with_id(app, "settings", tr("设置"), true, None::<&str>)?;
+    let about_i = MenuItem::with_id(app, "about", tr("关于"), true, None::<&str>)?;
     let auto_i = MenuItem::with_id(app, "auto_start", auto_text, true, None::<&str>)?;
-    let exit_i = MenuItem::with_id(app, "exit", "退出", true, None::<&str>)?;
+    let exit_i = MenuItem::with_id(app, "exit", tr("退出"), true, None::<&str>)?;
     let win_sound_menu = build_windows_sound_settings_menu(app)?;
     let slot = AUTO_MENU_ITEM.get_or_init(|| Mutex::new(None));
     *crate::state::lock_unpoisoned(slot) = Some(auto_i.clone());
@@ -508,7 +517,7 @@ pub fn setup_tray(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
     let _tray = TrayIconBuilder::with_id("main-tray")
         .icon(tray_icon)
-        .tooltip("外设监控")
+        .tooltip(tr("外设监控"))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| {
@@ -902,14 +911,14 @@ fn rebuild_audio_devices_menu_once() {
 fn build_windows_sound_settings_menu(
     app: &tauri::AppHandle,
 ) -> Result<Submenu<tauri::Wry>, Box<dyn std::error::Error>> {
-    let submenu = Submenu::with_id(app, "win_sound", "声音设置", true)?;
+    let submenu = Submenu::with_id(app, "win_sound", tr("声音设置"), true)?;
     let items = [
-        ("win_sound_volume_mixer", "音量合成器 (Classic)"),
-        ("win_sound_playback", "播放设备 (Classic)"),
-        ("win_sound_recording", "录制设备 (Classic)"),
-        ("win_sound_sounds", "声音 (Classic)"),
-        ("win_sound_settings", "声音设置"),
-        ("win_sound_app_volume", "音量合成器"),
+        ("win_sound_volume_mixer", tr("音量合成器 (Classic)")),
+        ("win_sound_playback", tr("播放设备 (Classic)")),
+        ("win_sound_recording", tr("录制设备 (Classic)")),
+        ("win_sound_sounds", tr("声音 (Classic)")),
+        ("win_sound_settings", tr("声音设置")),
+        ("win_sound_app_volume", tr("音量合成器")),
     ];
     for (id, label) in items {
         let item = MenuItem::with_id(app, id, label, true, None::<&str>)?;

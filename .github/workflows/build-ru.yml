@@ -1,0 +1,77 @@
+name: Build (RU fork, manual)
+
+# 手动构建安装包：不依赖 tag、不发布 Release，产物走 Actions artifact。
+# 为什么不用 release.yml：那个工作流只在 `v*` tag 上触发且会创建 Release；
+# 本工作流只负责「点一下、拿 exe」，便于本地没有 Rust/MSVC 的机器验证编译。
+on:
+  workflow_dispatch:
+    inputs:
+      bundles:
+        description: "安装包类型（nsis = 安装程序；none = 仅裸 exe）"
+        required: true
+        default: nsis
+        type: choice
+        options: [nsis, none]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 工具链版本取自仓库根的 rust-toolchain.toml（与 ci.yml / release.yml 同一份判据）
+      - name: Install Rust toolchain (pinned by rust-toolchain.toml)
+        shell: bash
+        run: |
+          pinned=$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' rust-toolchain.toml)
+          if [ -z "$pinned" ]; then
+            echo "::error::rust-toolchain.toml 里读不到 channel"
+            exit 1
+          fi
+          rustup toolchain install "$pinned" --profile minimal \
+            --component rustfmt --component clippy --no-self-update
+          rustup default "$pinned"
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: ${{ runner.os }}-ru-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-ru-cargo-
+
+      - name: Install frontend deps
+        run: npm ci
+
+      - name: Frontend integrity checks
+        run: node tools/check.mjs
+
+      - name: Build bundles
+        if: inputs.bundles == 'nsis'
+        run: npm run build
+
+      - name: Build bare exe
+        if: inputs.bundles == 'none'
+        run: npm run tauri build -- --no-bundle
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PeriTray-RU-x64
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/PeriTray.exe

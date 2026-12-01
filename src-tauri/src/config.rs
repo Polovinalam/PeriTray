@@ -470,6 +470,10 @@ pub struct Config {
     pub hardware_acceleration: bool,
     #[serde(default = "default_popup_tab")]
     pub default_popup_tab: String,
+    /// 界面语言："auto"/"zh"/"ru"。实际生效语言由 [`crate::i18n::resolve`] 解析，
+    /// 本字段只存用户选择（`auto` 不预先固化成具体语言，换系统语言后仍跟随）。
+    #[serde(default = "default_language")]
+    pub language: String,
     /// 弹窗尺寸档位："small"/"default"/"large"
     #[serde(default = "default_popup_size")]
     pub popup_size: String,
@@ -508,6 +512,10 @@ fn default_filter_regex() -> String {
 fn default_popup_tab() -> String {
     "devices".to_string()
 }
+/// `language` 的 serde 默认值：`auto`（跟随系统语言），与 `Config::default()` 共用。
+fn default_language() -> String {
+    "auto".to_string()
+}
 fn default_popup_size() -> String {
     "default".to_string()
 }
@@ -534,6 +542,8 @@ fn default_battery_refresh_secs() -> u32 {
 const VALID_LOG_LEVELS: &[&str] = &["off", "standard", "verbose"];
 const VALID_POPUP_TABS: &[&str] = &["devices", "volume"];
 const VALID_POPUP_SIZES: &[&str] = &["small", "default", "large"];
+/// 界面语言：`auto` = 按系统区域语言自动选择（俄语系统 → `ru`，其余 → `zh`）。
+const VALID_LANGUAGES: &[&str] = &["auto", "zh", "ru"];
 const VALID_THEME_MODES: &[&str] = &["follow_system", "light", "dark"];
 // ✗ 必须覆盖前端材质下拉的全部 `data-value`（settings.html win-combo-item 四项）；
 //   漏项不会报错，而是每次写入都被归一化静默回退成 default ⇒ 该档位永远存不住。
@@ -1004,6 +1014,7 @@ fn normalize_config(config: &mut Config) -> bool {
 
     changed |= normalize_choice(&mut config.log_level, VALID_LOG_LEVELS, "off");
     changed |= normalize_choice(&mut config.default_popup_tab, VALID_POPUP_TABS, "devices");
+    changed |= normalize_choice(&mut config.language, VALID_LANGUAGES, "auto");
     changed |= normalize_choice(&mut config.popup_size, VALID_POPUP_SIZES, "default");
     changed |= normalize_choice(&mut config.theme_mode, VALID_THEME_MODES, "follow_system");
     changed |= normalize_choice(
@@ -1091,6 +1102,7 @@ impl Default for Config {
             shortcut_volume_mute: None,
             hardware_acceleration: false,
             default_popup_tab: default_popup_tab(),
+            language: default_language(),
             popup_size: default_popup_size(),
             device_shortcuts: std::collections::HashMap::new(),
             enable_device_shortcut_cycle: false,

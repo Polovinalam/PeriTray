@@ -17,6 +17,8 @@ mod dedup;
 mod device;
 mod device_data;
 mod device_identity;
+mod i18n;
+mod i18n_ru;
 #[cfg(target_os = "windows")]
 mod media_activate;
 mod popup;
@@ -799,6 +801,8 @@ fn main() {
 
     // 先初始化配置（panic hook 和日志都依赖配置）
     config::init_config();
+    // 语言紧随配置：托盘菜单在 setup 里构建，早于任何窗口
+    i18n::init_from_config();
 
     if let Some(old_pid) = watchdog_restart {
         standard_log!("[watchdog] restart mode, waited old pid={} exit", old_pid);
@@ -890,6 +894,8 @@ fn main() {
             commands::get_pinned_taskbar_list,
             commands::toggle_taskbar_device_pin,
             commands::get_config,
+            commands::get_locale,
+            commands::set_locale,
             commands::get_config_load_error,
             commands::get_shortcut_register_failed,
             commands::get_app_version,

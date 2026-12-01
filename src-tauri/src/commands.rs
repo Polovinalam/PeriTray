@@ -293,6 +293,22 @@ pub fn get_config() -> Config {
     config::with_config(|c| c.clone())
 }
 
+/// 当前生效语言（`zh` / `ru`）。前端首帧拿它校正语言，避免与配置里的 `auto` 各算一套。
+#[tauri::command]
+pub fn get_locale() -> String {
+    crate::i18n::current().to_string()
+}
+
+/// 切换界面语言：改全局语言 → 重建托盘菜单 → 广播 `locale-changed`。
+/// 持久化不在这里做——`language` 是配置字段，前端走既有 `update_config` 写盘。
+/// 托盘重建要在子线程跑：它内部经 `run_item_main_thread!` 同步等主线程。
+#[tauri::command]
+pub fn set_locale(app: tauri::AppHandle, lang: String) {
+    crate::i18n::set_language(&lang);
+    std::thread::spawn(crate::tray::relocalize);
+    let _ = app.emit("locale-changed", crate::i18n::current());
+}
+
 /// 启动期配置解析失败的原因（含备份路径）；`None` = 本次启动读取正常。
 /// 前端在页面加载后调用一次并提示用户——「设置突然全部恢复默认」必须被解释，
 /// 否则会被当成静默丢数据。

@@ -4,6 +4,13 @@
  * 依赖：common.js(applyThemeMode/showToast) /
  *       settings.js(config/bindToggle/initComboBox/saveConfig) */
 function initGeneralTab() {
+  initComboBox("combo-language", config.language || "auto", async (val) => {
+    config.language = val;
+    await saveConfig();
+    // 后端改全局语言并重建托盘菜单；已开窗口由 locale-changed 事件自行重译
+    await invoke("set_locale", { lang: val });
+  });
+
   bindToggle("toggle-autostart", {
     get: () => config.auto_start,
     set: (v) => { config.auto_start = v; }

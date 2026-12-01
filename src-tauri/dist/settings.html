@@ -128,6 +128,45 @@
       <div class="tab-content active" id="tab-general">
       <div class="card">
         <div class="card-left">
+          <span class="card-title">界面语言</span>
+          <div class="card-desc">切换后立即生效；选择「跟随系统」时按 Windows 区域语言自动选择</div>
+        </div>
+        <div class="win-combo-box" id="combo-language">
+          <button class="win-combo-btn" role="combobox" aria-expanded="false">
+            <span class="win-combo-content">跟随系统</span>
+            <span class="win-combo-chevron">
+              <svg width="12" height="12" viewBox="0 0 8.098 4.598" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M0.195 0.195C0.39 0 0.708 0 0.903 0.195L4.049 3.342 7.195 0.195C7.39 0 7.708 0 7.903 0.195C8.098 0.39 8.098 0.708 7.903 0.903L4.403 4.403C4.208 4.598 3.89 4.598 3.695 4.403L0.195 0.903C0 0.708 0 0.39 0.195 0.195Z" fill="currentColor"/>
+              </svg>
+            </span>
+          </button>
+          <div class="win-combo-flyout">
+            <div class="win-combo-items-presenter">
+              <button class="win-combo-item" data-value="auto">
+                <span class="win-combo-item-layout">
+                  <span class="win-combo-item-pill"></span>
+                  <span class="win-combo-item-content">跟随系统</span>
+                </span>
+              </button>
+              <button class="win-combo-item" data-value="zh">
+                <span class="win-combo-item-layout">
+                  <span class="win-combo-item-pill"></span>
+                  <span class="win-combo-item-content">简体中文</span>
+                </span>
+              </button>
+              <button class="win-combo-item" data-value="ru">
+                <span class="win-combo-item-layout">
+                  <span class="win-combo-item-pill"></span>
+                  <span class="win-combo-item-content">Русский</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-left">
           <span class="card-title">开机自启动</span>
         </div>
         <label class="toggle">
@@ -1030,6 +1069,8 @@
     </div>
   </div>
 
+  <script src="i18n/ru.js"></script>
+  <script src="scripts/i18n.js"></script>
   <script src="scripts/common.js"></script>
   <script src="scripts/settings-general.js"></script>
   <script src="scripts/settings-shortcut.js"></script>

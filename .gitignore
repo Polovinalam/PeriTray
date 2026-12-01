@@ -44,3 +44,7 @@ __pycache__/
 
 # 验收脚本写进 dist/ 的临时探针页（frontendDist 编译期嵌入二进制，残留会被打进包里）。
 /src-tauri/dist/__probe_*.html
+
+# i18n ???????(?? tools/i18n-inventory.mjs ????)
+i18n/inventory.json
+i18n/chunks/

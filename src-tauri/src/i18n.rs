@@ -65,9 +65,7 @@ pub fn tr(zh: &'static str) -> &'static str {
 /// （`ru-RU` 这类 BCP-47 串）。读失败按非俄语处理 ⇒ 回落中文。
 #[cfg(target_os = "windows")]
 fn system_locale_is_russian() -> bool {
-    registry_locale_name()
-        .map(|name| name.to_ascii_lowercase().starts_with("ru"))
-        .unwrap_or(false)
+    registry_locale_name().is_some_and(|name| name.to_ascii_lowercase().starts_with("ru"))
 }
 
 #[cfg(not(target_os = "windows"))]

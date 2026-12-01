@@ -15,10 +15,60 @@
   const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/;
 
   const zhText = new WeakMap();
+  const lastText = new WeakMap();
   const zhAttr = new WeakMap();
+  const lastAttr = new WeakMap();
   let locale = "zh";
   let observer = null;
   let silent = 0;
+  let templateRules = null;
+  let templateCache = null;
+
+  function escapeRe(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  /* 字典里有 21 条「源码字面量含 ${...}」的模板：运行时值已被插值，永远做不成精确匹配。
+   * 这里把它们编译成「前缀 + 捕获组 + 后缀」的规则，按最长规则优先命中，
+   * 再把捕获到的实参填回译文的同名占位符。⇒ 调用点不必逐个改成 t()。 */
+  function buildTemplateRules() {
+    const rules = [];
+    const d = dict();
+    if (!d) return rules;
+    for (const zh of Object.keys(d)) {
+      if (!zh.includes("${")) continue;
+      const holeRe = /\$\{[^}]*\}/g;
+      const holes = zh.match(holeRe) || [];
+      const parts = zh.split(holeRe);
+      let pattern = "^";
+      for (let i = 0; i < parts.length; i++) {
+        pattern += escapeRe(parts[i]);
+        if (i < parts.length - 1) pattern += "(.+?)";
+      }
+      pattern += "$";
+      try {
+        rules.push({ re: new RegExp(pattern, "s"), holes, ru: d[zh] });
+      } catch (e) {
+        console.error("i18n: 模板规则编译失败", zh, e);
+      }
+    }
+    rules.sort((a, b) => b.re.source.length - a.re.source.length);
+    return rules;
+  }
+
+  function translateTemplate(src) {
+    if (!templateRules) templateRules = buildTemplateRules();
+    for (const rule of templateRules) {
+      const m = rule.re.exec(src);
+      if (!m) continue;
+      let out = rule.ru;
+      for (let i = 0; i < rule.holes.length; i++) {
+        out = out.split(rule.holes[i]).join(m[i + 1]);
+      }
+      return out;
+    }
+    return null;
+  }
 
   function normalize(code) {
     const v = String(code || "").toLowerCase();
@@ -37,7 +87,13 @@
     const d = dict();
     if (!d || !src) return src;
     const hit = d[src];
-    return typeof hit === "string" && hit ? hit : src;
+    if (typeof hit === "string" && hit) return hit;
+    if (!templateCache) templateCache = new Map();
+    if (templateCache.has(src)) return templateCache.get(src);
+    const viaTemplate = translateTemplate(src);
+    const result = viaTemplate === null ? src : viaTemplate;
+    templateCache.set(src, result);
+    return result;
   }
 
   /* 保留首尾空白：替换只作用于去掉空白的核心文本，排版间距不被吃掉。 */
@@ -56,11 +112,17 @@
     const parent = node.parentElement;
     if (parent && (parent.tagName === "SCRIPT" || parent.tagName === "STYLE")) return;
     let zh = zhText.get(node);
-    if (zh === undefined || (cur !== zh && cur !== render(zh))) {
+    // 判定「当前值是不是我们自己写的」必须比对**上次写入值**，不能比对当前语言的译文：
+    // 切语言时当前值仍是上一门语言，拿新译文去比会把它误认成新的原文（原文就此丢失）。
+    if (zh === undefined) {
+      zh = cur;
+      zhText.set(node, zh);
+    } else if (cur !== lastText.get(node) && cur !== zh) {
       zh = cur;
       zhText.set(node, zh);
     }
     const next = render(zh);
+    lastText.set(node, next);
     if (cur === next) return;
     silent++;
     node.nodeValue = next;
@@ -69,20 +131,26 @@
 
   function applyAttrs(el) {
     let map = zhAttr.get(el);
+    let applied = lastAttr.get(el);
     for (const name of ATTRS) {
       if (!el.hasAttribute(name)) continue;
       if (!map) {
         map = new Map();
         zhAttr.set(el, map);
       }
+      if (!applied) {
+        applied = new Map();
+        lastAttr.set(el, applied);
+      }
       const cur = el.getAttribute(name);
-      if (!map.has(name)) map.set(name, cur);
-      const zh = map.get(name);
-      if (cur && cur !== zh && cur !== translate(zh)) {
+      if (!map.has(name)) {
+        map.set(name, cur);
+      } else if (cur !== applied.get(name) && cur !== map.get(name)) {
         map.set(name, cur);
       }
       const src = map.get(name);
       const next = translate(src);
+      applied.set(name, next);
       if (cur === next) continue;
       silent++;
       el.setAttribute(name, next);
@@ -142,6 +210,8 @@
   function setLocale(code) {
     const next = normalize(code) || "zh";
     locale = next;
+    templateRules = null;
+    templateCache = null;
     document.documentElement.lang = next === "ru" ? "ru" : "zh-CN";
     try {
       window.localStorage.setItem("peritray.lang", next);

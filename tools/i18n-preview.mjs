@@ -29,12 +29,15 @@ function escapeRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/* 与 dist/scripts/i18n.js 等价的模板规则（两类占位符：${expr} 与 {}）。 */
+const HOLE_RE = /\$\{[^}]*\}|\{\}/g;
 const rules = Object.keys(dict)
-  .filter((zh) => zh.includes("${"))
+  .filter((zh) => zh.includes("${") || zh.includes("{}"))
   .map((zh) => {
-    const holeRe = /\$\{[^}]*\}/g;
-    const holes = zh.match(holeRe) || [];
-    const parts = zh.split(holeRe);
+    const holes = zh.match(HOLE_RE) || [];
+    const literal = zh.replace(HOLE_RE, "");
+    if (!holes.length || literal.replace(/[^\u4e00-\u9fff]/g, "").length < 2) return null;
+    const parts = zh.split(HOLE_RE);
     let pattern = "^";
     for (let i = 0; i < parts.length; i++) {
       pattern += escapeRe(parts[i]);
@@ -43,6 +46,7 @@ const rules = Object.keys(dict)
     pattern += "$";
     return { re: new RegExp(pattern, "s"), holes, ru: dict[zh] };
   })
+  .filter(Boolean)
   .sort((a, b) => b.re.source.length - a.re.source.length);
 
 function translate(text) {
@@ -53,7 +57,11 @@ function translate(text) {
     const m = rule.re.exec(key);
     if (!m) continue;
     let out = rule.ru;
-    for (let i = 0; i < rule.holes.length; i++) out = out.split(rule.holes[i]).join(m[i + 1]);
+    for (let i = 0; i < rule.holes.length; i++) {
+      const pos = out.indexOf(rule.holes[i]);
+      if (pos < 0) break;
+      out = out.slice(0, pos) + m[i + 1] + out.slice(pos + rule.holes[i].length);
+    }
     return text.replace(key, out);
   }
   return text;

@@ -32,15 +32,25 @@
   /* 字典里有 21 条「源码字面量含 ${...}」的模板：运行时值已被插值，永远做不成精确匹配。
    * 这里把它们编译成「前缀 + 捕获组 + 后缀」的规则，按最长规则优先命中，
    * 再把捕获到的实参填回译文的同名占位符。⇒ 调用点不必逐个改成 t()。 */
+  /* 模板键有两类占位符：`${expr}`（JS 模板字面量）与 `{}`（Rust format! 模板，
+   * 后端拼好后经 IPC 落到 DOM）。两者的运行时值都已被插值 ⇒ 精确匹配必失效，
+   * 这里统一编译成「前缀 + 捕获组 + 后缀」。 */
+  const HOLE_RE = /\$\{[^}]*\}|\{\}/g;
+  const CJK_ONLY = /[^\u4e00-\u9fff]/g;
+
   function buildTemplateRules() {
     const rules = [];
     const d = dict();
     if (!d) return rules;
     for (const zh of Object.keys(d)) {
-      if (!zh.includes("${")) continue;
-      const holeRe = /\$\{[^}]*\}/g;
-      const holes = zh.match(holeRe) || [];
-      const parts = zh.split(holeRe);
+      if (!zh.includes("${") && !zh.includes("{}")) continue;
+      const holes = zh.match(HOLE_RE) || [];
+      if (!holes.length) continue;
+      // 判据：字面部分至少要留 2 个汉字，否则「音量 {}」这类规则会退化成
+      // 「以中文前缀开头的一切文本」，过度匹配比漏译更难查。
+      const literal = zh.replace(HOLE_RE, "");
+      if (literal.replace(CJK_ONLY, "").length < 2) continue;
+      const parts = zh.split(HOLE_RE);
       let pattern = "^";
       for (let i = 0; i < parts.length; i++) {
         pattern += escapeRe(parts[i]);
@@ -64,7 +74,9 @@
       if (!m) continue;
       let out = rule.ru;
       for (let i = 0; i < rule.holes.length; i++) {
-        out = out.split(rule.holes[i]).join(m[i + 1]);
+        const pos = out.indexOf(rule.holes[i]);
+        if (pos < 0) break;
+        out = out.slice(0, pos) + m[i + 1] + out.slice(pos + rule.holes[i].length);
       }
       return out;
     }

@@ -12,16 +12,28 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const partsDir = path.join(ROOT, "i18n", "parts");
 
 let total = 0;
+let braceTotal = 0;
 const list = [];
+const braceList = [];
 for (const f of fs.readdirSync(partsDir)) {
   if (!f.endsWith(".json")) continue;
   const data = JSON.parse(fs.readFileSync(path.join(partsDir, f), "utf8"));
   for (const zh of Object.keys(data)) {
-    if (!zh.includes("${")) continue;
-    total++;
-    if (list.length < 20) list.push({ part: f, zh });
+    if (zh.includes("${")) {
+      total++;
+      if (list.length < 20) list.push({ part: f, zh });
+    }
+    // Rust 侧模板：format! 的 {} 在运行时已被插值 ⇒ 精确匹配同样失效。
+    // 它们只在前端展示（DOM）时才有意义，故单列一类统计。
+    if (zh.includes("{}")) {
+      braceTotal++;
+      if (braceList.length < 10) braceList.push(zh);
+    }
   }
 }
 
-console.log(`带 \${} 的字典键：${total} 条（命中不了，需在调用点改成 t()）`);
+console.log(`带 \${} 的字典键：${total} 条（运行时被插值，走模板规则）`);
 for (const x of list) console.log(`  [${x.part}] ${x.zh}`);
+
+console.log(`\n带 {} 的字典键：${braceTotal} 条（Rust format! 模板；前端展示时同样被插值）`);
+for (const zh of braceList) console.log(`  ${zh}`);

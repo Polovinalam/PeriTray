@@ -191,6 +191,19 @@ assert.equal(
   "模板串未被规则替换",
 );
 
+// Rust format! 风格模板（{} 占位符，后端拼好后经 IPC 落到 DOM）
+const braceKey = "连接失败（{}）。请确认手机在附近且蓝牙已开启";
+const braceNode = textNode("连接失败（code 5）。请确认手机在附近且蓝牙已开启");
+const braceHolder = new FakeElement("p");
+braceHolder.append(braceNode);
+body.append(braceHolder);
+observerCallback([{ type: "childList", addedNodes: [braceHolder] }]);
+assert.equal(
+  braceNode.nodeValue,
+  ru[braceKey].split("{}").join("code 5"),
+  "{} 模板未被规则替换",
+);
+
 // 反例：字典里没有的句子必须原样保留（规则不得过度匹配）
 const unknownNode = textNode("这是一句没有译文的话");
 const unknownHolder = new FakeElement("p");
@@ -199,4 +212,4 @@ body.append(unknownHolder);
 observerCallback([{ type: "childList", addedNodes: [unknownHolder] }]);
 assert.equal(unknownNode.nodeValue, "这是一句没有译文的话", "未知句子被误改");
 
-console.log("i18n DOM selftest: 12/12 断言通过");
+console.log("i18n DOM selftest: 13/13 断言通过");
